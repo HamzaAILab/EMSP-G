@@ -1,0 +1,17 @@
+generation_seed: 42
+search_seed: 43
+smoke: 1
+pilot: 20
+seconds: 10
+backtracks: 10000
+sweeps: 10
+tolerance: 0.000001
+grid: 5
+items: 8
+capacities: 2
+variables: 8
+values: 3
+edges: 10
+density: 0.40
+workers: 4
+days: 5

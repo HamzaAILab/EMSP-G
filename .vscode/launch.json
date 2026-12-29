@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "EMSP-G - Open dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [],
+      "justMyCode": true,
+      "program": "${workspaceFolder}/dashboard.py"
+    },
+    {
+      "name": "EMSP-G - Smoke test",
+      "type": "debugpy",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [],
+      "justMyCode": true,
+      "program": "${workspaceFolder}/test_pipeline.py"
+    },
+    {
+      "name": "EMSP-G - Pilot",
+      "type": "debugpy",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "args": [
+        "--suite",
+        "pilot"
+      ],
+      "justMyCode": true,
+      "module": "src.train"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMSP-G · Hamza AI Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px 'Segoe UI',Arial,sans-serif;color:#162d38;background:#f3f6f7}
+aside{position:fixed;inset:0 auto 0 0;width:264px;background:#102f39;color:white;padding:30px 24px;overflow:auto}
+main{margin-left:264px;padding:32px 3.2%;max-width:1690px}
+button,input,select{font:inherit;border-radius:7px;padding:10px;border:1px solid #cedcdf}
+button,a,select{cursor:pointer}button{background:white;color:#184350;font-weight:600}
+button:hover{background:#e3f4f0}button:disabled{opacity:.55;cursor:wait}
+aside input,aside select{display:block;width:100%;background:#1e414c;color:white;border-color:#42606a;margin-top:7px}
+aside button{width:100%;margin:22px 0 8px;background:#78e3ce;border:0}
+label{display:block;margin-top:17px;color:#dce7ea;font-size:13px}
+small,.cap{font-weight:700;color:#087568;letter-spacing:1.4px;text-transform:uppercase;font-size:11px}
+aside small,aside a{color:#88e7d6}aside p{color:#c0d5d9;line-height:1.6;font-size:13px}
+h1{margin:6px 0;font-size:30px}h2{margin:0 0 17px;font-size:17px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}
+article{background:white;border:1px solid #dce6e8;border-radius:13px;padding:21px;overflow:auto}
+strong{display:block;font-size:28px;margin-top:9px}#charts{grid-template-columns:1fr 1fr}
+.bar{display:grid;grid-template-columns:94px 1fr 60px;gap:7px;align-items:center;height:31px;font-size:13px}
+.bar div{background:#eef4f5;border-radius:4px}.bar i{display:block;border-radius:4px;height:11px}
+.bar span:last-child,td{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:12px 8px;border-top:1px solid #e1ebed;text-align:right}
+td:first-child,th:first-child{text-align:left}th,#note,footer{color:#516a73;font-size:13px}
+footer{line-height:1.6;margin-top:15px}
+@media(max-width:1050px){.grid{grid-template-columns:1fr 1fr}#charts{grid-template-columns:1fr}}
+@media(max-width:730px){aside{position:static;width:auto;padding:20px}form{display:grid;grid-template-columns:1fr 1fr;gap:8px}main{margin:0;padding:17px}article{padding:13px}strong{font-size:22px}.grid{gap:8px}}
+</style>
+<aside><small>Hamza AI Lab</small><h1>EMSP-G</h1><p>Expectation Maximization<br>Survey Propagation</p>
+<form id="controls">
+<label>Problem family<select id="family"><option>Multi-Knapsack</option><option>Nonogram</option><option>Random CSP</option><option>Rostering</option></select></label>
+<label>Instances<input type="number" required id="count" min="1" max="20" value="20"></label>
+<label>Generation seed<input type="number" required id="generation_seed" min="0" max="999999" value="42"></label>
+<label>Maximum sweeps<input type="number" required id="sweeps" min="1" max="30" value="10"></label>
+<label>Backtrack limit<input type="number" required id="backtracks" min="1" max="10000" value="10000"></label>
+<button id="run">Run</button></form>
+<p>Run compares all applicable methods on the same synthetic instances. Each trial has a 10-second limit.</p>
+<a href="/figure" target="_blank">Published Figure 1 ↗</a></aside>
+<main><header><div><div class="cap">Constraint satisfaction / Search</div><h1 id="title">Method comparison</h1></div>
+<div class="row"><button id="reset">Load pilot</button><button id="download">Export CSV ↓</button></div></header>
+<p role="status" id="note">Loading measurements…</p>
+<div class="grid" id="metrics"></div><div class="grid" id="charts"></div>
+<article><h2>Search diagnostics</h2><table><thead><tr><th>Method</th><th>Solved</th><th>Decisions</th><th>Probes</th><th>Failed probes</th><th>Sweep cap</th></tr></thead><tbody></tbody></table></article>
+<footer>Bars use independent linear scales. Time covers all trials. Backtracks and diagnostics are totals. Sweep cap counts decisions that reached the iteration limit. G1 proxy uses concrete biases only. MaxSD is excluded for Random CSP.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),sum=(a,k)=>a.reduce((s,r)=>s+Number(r[k]),0)
+let pilot,rows,settings
+function render(data,label,p){
+ rows=data; settings=p
+ const names=[...new Set(rows.map(r=>r.method))],groups=names.map(m=>rows.filter(r=>r.method===m))
+ const sat=a=>a.filter(r=>r.status==='SAT').length
+ $('title').textContent=p.family
+ $('note').textContent=label+' · Synthetic instances · Seed '+p.generation_seed+' · '+p.sweeps+' sweeps maximum · '+p.backtracks+' backtracks maximum'
+ $('metrics').innerHTML=Object.entries({Instances:p.count,Methods:names.length,'Verified trials':sat(rows)+' / '+rows.length,'Solved at root':groups[0].filter(r=>String(r.root).toLowerCase()==='true').length}).map(([k,v])=>'<article><small>'+k+'</small><strong>'+v+'</strong></article>').join('')
+ const times=groups.map(a=>{let v=a.map(r=>r.seconds*1000).sort((a,b)=>a-b);return (v[Math.floor(v.length/2)]+v[Math.floor((v.length-1)/2)])/2})
+ $('charts').innerHTML=[times,groups.map(a=>sum(a,'backtracks'))].map((values,k)=>'<article><h2>'+['Median time (ms)','Total backtracks'][k]+'</h2>'+names.map((m,i)=>'<div class="bar"><span>'+m+'</span><div><i style="width:'+100*values[i]/(Math.max(...values)||1)+'%;background:'+(['#008477','#d47732'][i]||'#7897ac')+'"></i></div><span>'+values[i].toFixed(k?0:3)+'</span></div>').join('')+'</article>').join('')
+ document.querySelector('tbody').innerHTML=groups.map((a,i)=>'<tr>'+[names[i],sat(a)+' / '+a.length,...['decisions','probes','failed_probes','unconverged'].map(k=>sum(a,k))].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')
+}
+function load(){let f=$('family').value;$('controls').reset();$('family').value=f;render(pilot.filter(r=>r.family===f),'Bundled pilot',params())}
+function params(){let p={family:$('family').value};for(let k of ['count','generation_seed','sweeps','backtracks'])p[k]=Number($(k).value);return p}
+function busy(flag){document.querySelectorAll('button,input,select').forEach(e=>e.disabled=flag)}
+$('reset').onclick=load;$('family').onchange=load
+$('controls').onsubmit=async e=>{
+ e.preventDefault();let p=params();busy(true);$('note').textContent='Running comparisons… Previous results remain visible.'
+ try{let r=await fetch('/run',{method:'POST',headers:{'X-Run':'TOKEN_HERE','Content-Type':'application/json'},body:JSON.stringify(p)})
+ if(!r.ok)throw Error();render(await r.json(),'Local run',p)}
+ catch{$('note').textContent='Run failed. Previous results retained. Check the terminal.'}finally{busy(false)}
+}
+$('download').onclick=()=>{
+ const data=rows.map(r=>({...r,...settings})),keys=Object.keys(data[0])
+ const csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(r[k]??'').replaceAll('"','""')+'"').join(','))].join('\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=settings.family+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+busy(true);fetch('/pilot').then(r=>r.json()).then(a=>{pilot=a;load();busy(false)}).catch(()=>$('note').textContent='Could not load data/pilot.csv. Check your local installation.')
+</script></html>
